@@ -8,7 +8,7 @@ import type {
   PurchaseOrderVendor,
 } from "@/types/purchase-order";
 
-export const PO_COMPANY_NAME = "Chaaya Furnitures";
+export const PO_COMPANY_NAME = "Furniture Tales India Private Limited";
 export const PO_DEFAULT_CGST_PERCENT = 9;
 export const PO_DEFAULT_SGST_PERCENT = 9;
 

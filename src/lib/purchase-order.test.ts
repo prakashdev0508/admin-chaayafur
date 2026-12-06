@@ -46,7 +46,7 @@ function emptyDraft(items: PurchaseOrderLine[]): PurchaseOrderDraft {
       email: "",
     },
     shipTo: {
-      name: "Chaaya Furnitures",
+      name: "Furniture Tales India Private Limited",
       unitName: "",
       address: "",
       state: "",
@@ -55,7 +55,7 @@ function emptyDraft(items: PurchaseOrderLine[]): PurchaseOrderDraft {
       email: "",
     },
     billTo: {
-      name: "Chaaya Furnitures",
+      name: "Furniture Tales India Private Limited",
       unitName: "",
       address: "",
       state: "",
