@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -16,6 +16,13 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Card,
   CardContent,
   CardDescription,
@@ -32,6 +39,20 @@ import { listCustomers } from "@/services/customers.service";
 import { usePermission } from "@/hooks/usePermission";
 import { PERMISSIONS } from "@/lib/roles";
 
+type StatusFilter = "all" | "active" | "blocked";
+
+const STATUS_ITEMS = [
+  { value: "all", label: "All status" },
+  { value: "active", label: "Active" },
+  { value: "blocked", label: "Blocked" },
+];
+
+function statusToParam(value: StatusFilter) {
+  if (value === "active") return true;
+  if (value === "blocked") return false;
+  return undefined;
+}
+
 export function CustomerListPage() {
   const navigate = useNavigate();
   const { hasPermission } = usePermission();
@@ -39,12 +60,20 @@ export function CustomerListPage() {
   const [pageSize, setPageSize] = useState(10);
   const [phone, setPhone] = useState("");
   const [searchPhone, setSearchPhone] = useState("");
+  const [status, setStatus] = useState<StatusFilter>("all");
   const [followUpsOpen, setFollowUpsOpen] = useState(false);
+
+  useEffect(() => {
+    setPage(0);
+  }, [status]);
 
   const params = {
     page: page + 1,
     limit: pageSize,
     ...(searchPhone.trim() ? { phone: searchPhone.trim() } : {}),
+    ...(statusToParam(status) !== undefined
+      ? { isActive: statusToParam(status) }
+      : {}),
   };
 
   const { data, isLoading, isFetching, refetch, error } = useQuery({
@@ -56,11 +85,17 @@ export function CustomerListPage() {
   const items = data?.items ?? [];
   const total = data?.meta.total ?? 0;
   const hasSearch = Boolean(searchPhone.trim());
+  const hasFilters = hasSearch || status !== "all";
 
   const clearSearch = () => {
     setPhone("");
     setSearchPhone("");
     setPage(0);
+  };
+
+  const clearFilters = () => {
+    clearSearch();
+    setStatus("all");
   };
 
   if (!hasPermission(PERMISSIONS.VIEW_CUSTOMERS)) {
@@ -127,11 +162,11 @@ export function CustomerListPage() {
             <div>
               <CardTitle className="text-base">Directory</CardTitle>
               <CardDescription className="mt-1">
-                Search by phone number to find an account.
+                Search by phone or filter by active status.
               </CardDescription>
             </div>
             <form
-              className="flex w-full flex-col gap-2 sm:max-w-md sm:flex-row sm:items-center"
+              className="flex w-full flex-col gap-2 sm:max-w-xl sm:flex-row sm:items-center"
               onSubmit={(e) => {
                 e.preventDefault();
                 setSearchPhone(phone);
@@ -149,17 +184,41 @@ export function CustomerListPage() {
                   inputMode="tel"
                 />
               </div>
+              <Select
+                value={status}
+                onValueChange={(value) => {
+                  if (
+                    value === "all" ||
+                    value === "active" ||
+                    value === "blocked"
+                  ) {
+                    setStatus(value);
+                  }
+                }}
+                items={STATUS_ITEMS}
+              >
+                <SelectTrigger className="w-full sm:w-[140px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUS_ITEMS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <div className="flex gap-2">
                 <Button type="submit" disabled={isFetching}>
                   Search
                 </Button>
-                {hasSearch && (
+                {hasFilters && (
                   <Button
                     type="button"
                     variant="outline"
                     size="icon"
-                    onClick={clearSearch}
-                    aria-label="Clear search"
+                    onClick={clearFilters}
+                    aria-label="Clear filters"
                   >
                     <X className="size-4" />
                   </Button>
@@ -167,12 +226,25 @@ export function CustomerListPage() {
               </div>
             </form>
           </div>
-          {hasSearch && (
+          {hasFilters && (
             <p className="mt-3 text-xs text-muted-foreground">
-              Showing results for{" "}
-              <span className="font-medium text-foreground">
-                {searchPhone.trim()}
-              </span>
+              {hasSearch ? (
+                <>
+                  Showing results for{" "}
+                  <span className="font-medium text-foreground">
+                    {searchPhone.trim()}
+                  </span>
+                  {status !== "all" ? " · " : null}
+                </>
+              ) : null}
+              {status !== "all" ? (
+                <>
+                  Status:{" "}
+                  <span className="font-medium text-foreground">
+                    {status === "active" ? "Active" : "Blocked"}
+                  </span>
+                </>
+              ) : null}
             </p>
           )}
         </CardHeader>
@@ -198,17 +270,17 @@ export function CustomerListPage() {
           ) : items.length === 0 ? (
             <EmptyState
               icon={Users}
-              title={hasSearch ? "No customers found" : "No customers yet"}
+              title={hasFilters ? "No customers found" : "No customers yet"}
               description={
-                hasSearch
-                  ? "Try a different phone number, or clear the search."
+                hasFilters
+                  ? "Try a different phone number or status, or clear the filters."
                   : "Add a customer to start managing accounts and follow-ups."
               }
               className="py-10"
               action={
-                hasSearch ? (
-                  <Button variant="outline" onClick={clearSearch}>
-                    Clear search
+                hasFilters ? (
+                  <Button variant="outline" onClick={clearFilters}>
+                    Clear filters
                   </Button>
                 ) : hasPermission(PERMISSIONS.UPDATE_CUSTOMERS) ? (
                   <Button
