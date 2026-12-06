@@ -82,6 +82,7 @@ export type ListCustomersParams = {
   page?: number;
   limit?: number;
   phone?: string;
+  isActive?: boolean;
 };
 
 export type CreateCustomerPayload = {
