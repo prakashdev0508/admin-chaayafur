@@ -17,7 +17,7 @@ export function createAdminReviewColumns(): ColumnDef<AdminReview>[] {
         return (
           <Link
             to={`/content/admin-reviews/${review.id}`}
-            className="flex min-w-[200px] items-center gap-3"
+            className="flex w-[240px] max-w-[240px] items-center gap-3"
           >
             {thumb?.url ? (
               <img
@@ -30,7 +30,7 @@ export function createAdminReviewColumns(): ColumnDef<AdminReview>[] {
                 {review.rating}★
               </div>
             )}
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate font-medium hover:underline">
                 {review.displayName}
               </p>
