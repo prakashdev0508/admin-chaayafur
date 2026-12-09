@@ -63,6 +63,8 @@ export const PERMISSIONS = {
   VIEW_CAREERS: "view-careers",
   CREATE_CAREERS: "create-careers",
   UPDATE_CAREERS: "update-careers",
+  VIEW_FRANCHISES: "view-franchises",
+  UPDATE_FRANCHISES: "update-franchises",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
