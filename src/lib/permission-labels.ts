@@ -59,6 +59,8 @@ export const PERMISSION_LABELS: Record<string, string> = {
   [PERMISSIONS.VIEW_CAREERS]: "View careers",
   [PERMISSIONS.CREATE_CAREERS]: "Create careers",
   [PERMISSIONS.UPDATE_CAREERS]: "Update careers",
+  [PERMISSIONS.VIEW_FRANCHISES]: "View franchises",
+  [PERMISSIONS.UPDATE_FRANCHISES]: "Update franchises",
 };
 
 export function formatPermissionLabel(key: string) {
@@ -189,6 +191,10 @@ const GROUP_DEFS: { title: string; keys: Permission[] }[] = [
       PERMISSIONS.CREATE_CAREERS,
       PERMISSIONS.UPDATE_CAREERS,
     ],
+  },
+  {
+    title: "Franchise",
+    keys: [PERMISSIONS.VIEW_FRANCHISES, PERMISSIONS.UPDATE_FRANCHISES],
   },
   {
     title: "Settings",

@@ -1,10 +1,22 @@
 import type { ReactNode } from "react";
 import {
+  franchiseInvestmentLabels,
+  franchisePropertyLabels,
+  franchiseStatusLabels,
+  franchiseTimelineLabels,
+} from "@/lib/franchise-status";
+import {
   getOrderStatusLabel,
   isRefundOrderStatus,
   orderStatusLabels,
   STAFF_SELECTABLE_ORDER_STATUSES,
 } from "@/lib/order-status";
+import type {
+  FranchiseInvestmentCapacity,
+  FranchisePropertyStatus,
+  FranchiseStartTimeline,
+  FranchiseStatus,
+} from "@/types/franchise";
 import type { OrderStatus } from "@/types/order";
 
 const UNPAID_MANUAL_STATUSES: OrderStatus[] = ["PENDING", "CANCELLED"];
@@ -89,6 +101,33 @@ export const CAREER_STATUS_ITEMS: SelectOption[] = [
   { value: "REJECTED", label: "Rejected" },
   { value: "HIRED", label: "Hired" },
 ];
+
+function toSelectItems<T extends string>(
+  labels: Record<T, string>,
+): SelectOption[] {
+  return (Object.entries(labels) as [T, string][]).map(([value, label]) => ({
+    value,
+    label,
+  }));
+}
+
+export const FRANCHISE_STATUS_ITEMS: SelectOption[] = toSelectItems<FranchiseStatus>(
+  franchiseStatusLabels,
+);
+
+export const FRANCHISE_STATUS_FILTER_ITEMS: SelectOption[] = [
+  { value: "all", label: "All statuses" },
+  ...FRANCHISE_STATUS_ITEMS,
+];
+
+export const FRANCHISE_PROPERTY_ITEMS: SelectOption[] =
+  toSelectItems<FranchisePropertyStatus>(franchisePropertyLabels);
+
+export const FRANCHISE_INVESTMENT_ITEMS: SelectOption[] =
+  toSelectItems<FranchiseInvestmentCapacity>(franchiseInvestmentLabels);
+
+export const FRANCHISE_TIMELINE_ITEMS: SelectOption[] =
+  toSelectItems<FranchiseStartTimeline>(franchiseTimelineLabels);
 
 export const PAYMENT_STATUS_FILTER_ITEMS: SelectOption[] = [
   { value: "all", label: "All statuses" },

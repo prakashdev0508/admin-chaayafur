@@ -69,6 +69,8 @@ import { CareerApplicationDetailPage } from "@/pages/careers/CareerApplicationDe
 import { JobPostingListPage } from "@/pages/careers/JobPostingListPage";
 import { AddJobPostingPage } from "@/pages/careers/AddJobPostingPage";
 import { JobPostingDetailPage } from "@/pages/careers/JobPostingDetailPage";
+import { FranchiseListPage } from "@/pages/franchise/FranchiseListPage";
+import { FranchiseDetailPage } from "@/pages/franchise/FranchiseDetailPage";
 import { CustomizationRequestListPage } from "@/pages/customization-requests/CustomizationRequestListPage";
 import { CustomizationRequestDetailPage } from "@/pages/customization-requests/CustomizationRequestDetailPage";
 import { ShopHomePage } from "@/pages/shop/ShopHomePage";
@@ -76,6 +78,7 @@ import { ShopCatalogPage } from "@/pages/shop/ShopCatalogPage";
 import { ShopProductPage } from "@/pages/shop/ShopProductPage";
 import { ShopContactPage } from "@/pages/shop/ShopContactPage";
 import { ShopCareersPage } from "@/pages/shop/ShopCareersPage";
+import { ShopFranchisePage } from "@/pages/shop/ShopFranchisePage";
 import { CartPage } from "@/pages/shop/CartPage";
 import { CheckoutPage } from "@/pages/shop/CheckoutPage";
 import { ShopOrderPage } from "@/pages/shop/ShopOrderPage";
@@ -103,6 +106,7 @@ const App = () => {
             <Route path="/shop/products/:id" element={<ShopProductPage />} />
             <Route path="/shop/contact" element={<ShopContactPage />} />
             <Route path="/shop/careers" element={<ShopCareersPage />} />
+            <Route path="/shop/franchise" element={<ShopFranchisePage />} />
             <Route path="/shop/cart" element={<CartPage />} />
             <Route element={<CustomerProtectedRoute />}>
               <Route path="/shop/checkout" element={<CheckoutPage />} />
@@ -429,6 +433,14 @@ const App = () => {
               element={<CareerApplicationDetailPage />}
             />
             <Route path="careers/:id" element={<JobPostingDetailPage />} />
+          </Route>
+          <Route
+            element={
+              <PermissionRoute permission={PERMISSIONS.VIEW_FRANCHISES} />
+            }
+          >
+            <Route path="franchise" element={<FranchiseListPage />} />
+            <Route path="franchise/:id" element={<FranchiseDetailPage />} />
           </Route>
         </Route>
       </Route>

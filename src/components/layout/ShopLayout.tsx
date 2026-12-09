@@ -101,6 +101,9 @@ export function ShopLayout() {
             <NavLink to="/shop/careers" className={navLinkClass}>
               Careers
             </NavLink>
+            <NavLink to="/shop/franchise" className={navLinkClass}>
+              Franchise
+            </NavLink>
             <NavLink to="/shop/customize" className={navLinkClass}>
               Custom design
             </NavLink>
@@ -229,6 +232,9 @@ export function ShopLayout() {
               </Link>
               <Link to="/shop/careers" className="hover:text-foreground">
                 Careers
+              </Link>
+              <Link to="/shop/franchise" className="hover:text-foreground">
+                Franchise
               </Link>
               <Link to="/login" className="hover:text-foreground">
                 Admin
