@@ -80,6 +80,7 @@ export function QuotationDetailPage() {
   const [billingSameAsShipping, setBillingSameAsShipping] = useState(true);
   const [deliveryFloor, setDeliveryFloor] = useState(0);
   const [liftAccessAvailable, setLiftAccessAvailable] = useState(false);
+  const [withoutPaymentLink, setWithoutPaymentLink] = useState(false);
   const [shipping, setShipping] = useState<OrderAddressSnapshot | null>(null);
   const [billing, setBilling] = useState<OrderAddressSnapshot | null>(null);
 
@@ -146,11 +147,13 @@ export function QuotationDetailPage() {
   const convertMutation = useMutation({
     mutationFn: (payload: ConvertQuotationToOrderPayload) =>
       convertQuotationToOrder(quotationId, payload),
-    onSuccess: (order) => {
+    onSuccess: (order, variables) => {
       if (order.payment?.paymentLinkUrl) {
         toast.success("Order created — share the payment link with the customer");
       } else if (order.status === "PAYMENT_FAILED") {
         toast.error("Order created but the payment link could not be generated");
+      } else if (variables.withoutPaymentLink) {
+        toast.success("Order created from quotation without payment link");
       } else {
         toast.success("Order created from quotation");
       }
@@ -256,6 +259,7 @@ export function QuotationDetailPage() {
       liftAccessAvailable,
       shipping: { ...shipping, phone },
       ...(billingSameAsShipping ? {} : { billing: { ...billing!, phone } }),
+      ...(withoutPaymentLink ? { withoutPaymentLink: true } : {}),
     };
 
     await convertMutation.mutateAsync(payload);
@@ -632,6 +636,7 @@ export function QuotationDetailPage() {
           if (!open) {
             setShipping(null);
             setBilling(null);
+            setWithoutPaymentLink(false);
           }
         }}
       >
@@ -639,8 +644,9 @@ export function QuotationDetailPage() {
           <DialogHeader>
             <DialogTitle>Convert to manual order</DialogTitle>
             <DialogDescription>
-              Creates a MANUAL unpaid order from the quoted lines, with a
-              shareable Razorpay payment link (valid up to 6 months). Stock is
+              Creates a MANUAL unpaid order from the quoted lines. By default a
+              shareable Razorpay payment link (valid up to 6 months) is created
+              — or skip the link for high-value / offline collection. Stock is
               decremented for catalog lines only.
             </DialogDescription>
           </DialogHeader>
@@ -704,6 +710,23 @@ export function QuotationDetailPage() {
                   <Switch
                     checked={billingSameAsShipping}
                     onCheckedChange={(v) => setBillingSameAsShipping(v)}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2 sm:col-span-2">
+                <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                  <div>
+                    <p className="text-sm font-medium">Skip payment link</p>
+                    <p className="text-xs text-muted-foreground">
+                      Skip Razorpay link creation (e.g. totals above ~₹5L or
+                      offline-only collection). Mark-paid still works; you can
+                      regenerate a link later.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={withoutPaymentLink}
+                    onCheckedChange={setWithoutPaymentLink}
                   />
                 </div>
               </div>

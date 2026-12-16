@@ -334,6 +334,8 @@ export type CreateAdminOrderPayload = {
   items: OrderLineInput[];
   /** Optional override; otherwise computed from site settings. */
   shippingAmount?: number;
+  /** When true, skips Razorpay payment-link creation. */
+  withoutPaymentLink?: boolean;
 };
 
 export type MarkPaidOrderPayload = {
@@ -352,4 +354,6 @@ export type ConvertQuotationToOrderPayload = {
   billingSameAsShipping: boolean;
   deliveryFloor: number;
   liftAccessAvailable: boolean;
+  /** When true, skips Razorpay payment-link creation. */
+  withoutPaymentLink?: boolean;
 };
