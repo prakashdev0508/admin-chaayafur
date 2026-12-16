@@ -55,6 +55,7 @@ export function ManualOrderCreatePage() {
 
   const [deliveryFloor, setDeliveryFloor] = useState<number>(0);
   const [liftAccessAvailable, setLiftAccessAvailable] = useState(false);
+  const [withoutPaymentLink, setWithoutPaymentLink] = useState(false);
 
   const [items, setItems] = useState<QuotationLineItem[]>([]);
 
@@ -110,11 +111,13 @@ export function ManualOrderCreatePage() {
 
   const createMutation = useMutation({
     mutationFn: (payload: CreateAdminOrderPayload) => createAdminOrder(payload),
-    onSuccess: async (order) => {
+    onSuccess: async (order, variables) => {
       if (order.payment?.paymentLinkUrl) {
         toast.success("Order created — share the payment link with the customer");
       } else if (order.status === "PAYMENT_FAILED") {
         toast.error("Order created but the payment link could not be generated");
+      } else if (variables.withoutPaymentLink) {
+        toast.success("Manual order created without payment link");
       } else {
         toast.success("Manual order created");
       }
@@ -244,6 +247,7 @@ export function ManualOrderCreatePage() {
       deliveryFloor,
       liftAccessAvailable,
       items: orderItems,
+      ...(withoutPaymentLink ? { withoutPaymentLink: true } : {}),
     };
 
     await createMutation.mutateAsync(payload);
@@ -253,14 +257,18 @@ export function ManualOrderCreatePage() {
     <div className="flex flex-col gap-4 pb-24">
       <PageHeader
         title="Create manual order"
-        description="Creates a MANUAL order and a shareable Razorpay payment link (valid up to 6 months). You can send the link to anyone, or mark the order paid if you collect payment offline."
+        description="Creates a MANUAL order with an optional shareable payment link."
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate(-1)}
-            />
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2">
+              <div className="min-w-0">
+                <p className="text-sm font-medium leading-none">Skip payment link</p>
+              </div>
+              <Switch
+                checked={withoutPaymentLink}
+                onCheckedChange={setWithoutPaymentLink}
+              />
+            </div>
             <Button
               type="button"
               onClick={() => void handleCreate()}

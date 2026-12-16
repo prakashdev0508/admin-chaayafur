@@ -17,7 +17,7 @@ Razorpay Payment Links integration. Payments are created at checkout and updated
 - Webhooks also handle `refund.processed` / `refund.failed` (documented in [refund.md](./refund.md))
 - Staff can **poll** payment status via `GET /payments/:id`
 - Staff can **list** all payments via `GET /payments`; customers see only their own order payments
-- **MANUAL** payments are created by `POST /admin/orders` (and quotation convert-to-order) with a **shareable 6-month Razorpay payment link**. They complete via `payment_link.paid` webhook **or** `POST /admin/orders/:id/mark-paid`. Link expiry/failure does **not** cancel a MANUAL order. Staff can mint a new link with `POST /admin/orders/:id/regenerate-payment-link`. Mark-paid cancels the open Razorpay link to avoid double payment.
+- **MANUAL** payments are created by `POST /admin/orders` (and quotation convert-to-order). By default they include a **shareable 6-month Razorpay payment link**; pass `withoutPaymentLink: true` to create the PENDING MANUAL payment **without** a link (e.g. totals above Razorpay’s ~₹5L payment-link limit). They complete via `payment_link.paid` webhook **or** `POST /admin/orders/:id/mark-paid`. Link expiry/failure does **not** cancel a MANUAL order. Staff can mint a new link with `POST /admin/orders/:id/regenerate-payment-link`. Mark-paid cancels the open Razorpay link to avoid double payment.
 
 ### Payment statuses
 
@@ -33,7 +33,7 @@ Razorpay Payment Links integration. Payments are created at checkout and updated
 | Method | When |
 |--------|------|
 | `RAZORPAY` | Customer checkout and customization convert-to-order |
-| `MANUAL` | Staff `POST /admin/orders` — shareable Razorpay link and/or cash / UPI / bank transfer via mark-paid |
+| `MANUAL` | Staff `POST /admin/orders` — optional shareable Razorpay link (`withoutPaymentLink` to skip) and/or cash / UPI / bank transfer via mark-paid |
 
 ### Who can access?
 
