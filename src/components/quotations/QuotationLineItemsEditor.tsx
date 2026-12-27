@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  lookupCatalogHsnByName,
+  lookupCatalogHsnByProductId,
+} from "@/lib/catalog-hsn";
 import { isValidHsnCode } from "@/lib/product-utils";
 import { formatQuoteRupees, grandTotal, lineTotal, parseUnitPrice } from "@/lib/quotation";
 import { queryKeys } from "@/lib/query-keys";
@@ -73,9 +77,45 @@ export function QuotationLineItemsEditor({
   });
 
   const results = searchQuery.data?.items ?? [];
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const missingHsnKey = items
+    .filter((item) => !item.hsnCode?.trim())
+    .map((item) => `${item.id}:${item.productId ?? ""}:${item.productName}`)
+    .join("|");
+
+  useEffect(() => {
+    if (!missingHsnKey) return;
+
+    let cancelled = false;
+    void (async () => {
+      const filled = await Promise.all(
+        items.map(async (item) => {
+          if (item.hsnCode?.trim()) return item;
+          const hsn =
+            item.productId != null && item.productId > 0
+              ? await lookupCatalogHsnByProductId(item.productId)
+              : await lookupCatalogHsnByName(item.productName);
+          return hsn ? { ...item, hsnCode: hsn } : item;
+        }),
+      );
+      if (cancelled) return;
+      const changed = filled.some(
+        (item, index) => item.hsnCode !== items[index]?.hsnCode,
+      );
+      if (changed) onChangeRef.current(filled);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // Hydrate only when a line is missing HSN; `items` is read from the render that produced missingHsnKey.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingHsnKey]);
 
   function addProduct(product: ProductListItem) {
     const unitPrice = parseUnitPrice(product.price);
+    const hsnCode = product.hsnCode?.trim() || undefined;
     onChange([
       ...items,
       {
@@ -89,6 +129,7 @@ export function QuotationLineItemsEditor({
         imageStorageKey: null,
         quantity: 1,
         unitPrice,
+        ...(hsnCode ? { hsnCode } : {}),
       },
     ]);
     setSearch("");
@@ -167,25 +208,28 @@ export function QuotationLineItemsEditor({
       return;
     }
 
-    onChange([
-      ...items,
-      {
-        id:
-          typeof crypto.randomUUID === "function"
-            ? crypto.randomUUID()
-            : `custom-${Date.now()}`,
-        productId: null,
-        productName: name,
-        imageUrl: customImageUrl,
-        imageStorageKey: customImageStorageKey,
-        quantity: qty,
-        unitPrice,
-        ...(hsnCode ? { hsnCode } : {}),
-      },
-    ]);
-
-    setCustomOpen(false);
-    resetCustomForm();
+    void (async () => {
+      const resolvedHsn =
+        hsnCode || (await lookupCatalogHsnByName(name)) || "";
+      onChange([
+        ...items,
+        {
+          id:
+            typeof crypto.randomUUID === "function"
+              ? crypto.randomUUID()
+              : `custom-${Date.now()}`,
+          productId: null,
+          productName: name,
+          imageUrl: customImageUrl,
+          imageStorageKey: customImageStorageKey,
+          quantity: qty,
+          unitPrice,
+          ...(resolvedHsn ? { hsnCode: resolvedHsn } : {}),
+        },
+      ]);
+      setCustomOpen(false);
+      resetCustomForm();
+    })();
   }
 
   return (
@@ -379,6 +423,14 @@ export function QuotationLineItemsEditor({
                         onChange={(e) =>
                           updateItem(item.id, { productName: e.target.value })
                         }
+                        onBlur={() => {
+                          if (item.hsnCode?.trim()) return;
+                          void lookupCatalogHsnByName(item.productName).then(
+                            (hsn) => {
+                              if (hsn) updateItem(item.id, { hsnCode: hsn });
+                            },
+                          );
+                        }}
                         aria-label="Custom item name"
                       />
                     ) : (
@@ -407,22 +459,18 @@ export function QuotationLineItemsEditor({
                   ) : null}
                 </TableCell>
                 <TableCell>
-                  {item.productId == null ? (
-                    <Input
-                      inputMode="numeric"
-                      maxLength={8}
-                      value={item.hsnCode ?? ""}
-                      onChange={(e) =>
-                        updateItem(item.id, {
-                          hsnCode: e.target.value.trim() || undefined,
-                        })
-                      }
-                      placeholder="—"
-                      aria-label={`HSN for ${item.productName}`}
-                    />
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
+                  <Input
+                    inputMode="numeric"
+                    maxLength={8}
+                    value={item.hsnCode ?? ""}
+                    onChange={(e) =>
+                      updateItem(item.id, {
+                        hsnCode: e.target.value.trim() || undefined,
+                      })
+                    }
+                    placeholder="—"
+                    aria-label={`HSN for ${item.productName}`}
+                  />
                 </TableCell>
                 <TableCell>
                   <Input

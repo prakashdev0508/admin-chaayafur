@@ -16,9 +16,14 @@ import type {
   QuotationDraft,
 } from "@/types/quotation";
 
+type DiscountDraft = Pick<
+  QuotationDraft,
+  "items" | "discountType" | "discountValue"
+>;
+
 type QuotationDiscountFieldsProps = {
-  draft: QuotationDraft;
-  onChange: (patch: Partial<QuotationDraft>) => void;
+  draft: DiscountDraft;
+  onChange: (patch: Partial<DiscountDraft>) => void;
 };
 
 const TYPE_ITEMS = [
