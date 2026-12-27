@@ -165,6 +165,28 @@ export type {
   ListAdminReviewsParams,
 } from "@/types/admin-review";
 
+export type {
+  TaskStatus,
+  TaskPriority,
+  TaskHistoryType,
+  TaskReopenStatus,
+  TaskStaff,
+  TaskImage,
+  TaskImageInput,
+  TaskComment,
+  TaskHistoryEntry,
+  TaskListItem,
+  Task,
+  TaskSummary,
+  TaskAssignee,
+  ListTasksParams,
+  CreateTaskPayload,
+  UpdateTaskPayload,
+  UpdateTaskStatusPayload,
+  ReopenTaskPayload,
+  CreateTaskCommentPayload,
+} from "@/types/task";
+
 export type RecentOrderRow = {
   id: string;
   orderNumber: string;

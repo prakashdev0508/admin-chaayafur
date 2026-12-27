@@ -21,6 +21,8 @@ import { CreateQuotationPage } from "@/pages/quotations/CreateQuotationPage";
 import { EditQuotationPage } from "@/pages/quotations/EditQuotationPage";
 import { QuotationDetailPage } from "@/pages/quotations/QuotationDetailPage";
 import { QuotationListPage } from "@/pages/quotations/QuotationListPage";
+import { TaskListPage } from "@/pages/tasks/TaskListPage";
+import { TaskDetailPage } from "@/pages/tasks/TaskDetailPage";
 import { UploadJobListPage } from "@/pages/upload-jobs/UploadJobListPage";
 import { OrderListPage } from "@/pages/orders/OrderListPage";
 import { OrderDetailPage } from "@/pages/orders/OrderDetailPage";
@@ -283,6 +285,12 @@ const App = () => {
               path="support-tickets/:id"
               element={<SupportTicketDetailPage />}
             />
+          </Route>
+          <Route
+            element={<PermissionRoute permission={PERMISSIONS.VIEW_TASKS} />}
+          >
+            <Route path="tasks" element={<TaskListPage />} />
+            <Route path="tasks/:id" element={<TaskDetailPage />} />
           </Route>
           <Route
             element={

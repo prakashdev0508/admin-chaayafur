@@ -14,6 +14,10 @@ export const PERMISSION_LABELS: Record<string, string> = {
   [PERMISSIONS.VIEW_QUOTATIONS]: "View quotations",
   [PERMISSIONS.CREATE_QUOTATIONS]: "Create quotations",
   [PERMISSIONS.UPDATE_QUOTATIONS]: "Update quotations",
+  [PERMISSIONS.VIEW_TASKS]: "View tasks",
+  [PERMISSIONS.CREATE_TASKS]: "Create tasks",
+  [PERMISSIONS.UPDATE_TASKS]: "Update tasks",
+  [PERMISSIONS.DELETE_TASKS]: "Delete tasks",
   [PERMISSIONS.CREATE_CATEGORIES]: "Create categories",
   [PERMISSIONS.UPDATE_CATEGORIES]: "Update categories",
   [PERMISSIONS.DELETE_CATEGORIES]: "Delete categories",
@@ -101,6 +105,15 @@ const GROUP_DEFS: { title: string; keys: Permission[] }[] = [
       PERMISSIONS.VIEW_QUOTATIONS,
       PERMISSIONS.CREATE_QUOTATIONS,
       PERMISSIONS.UPDATE_QUOTATIONS,
+    ],
+  },
+  {
+    title: "Tasks",
+    keys: [
+      PERMISSIONS.VIEW_TASKS,
+      PERMISSIONS.CREATE_TASKS,
+      PERMISSIONS.UPDATE_TASKS,
+      PERMISSIONS.DELETE_TASKS,
     ],
   },
   {

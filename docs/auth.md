@@ -78,6 +78,8 @@ Set `RATE_LIMIT_ENABLED=false` to disable. Health, docs, and Razorpay webhooks a
 | `ORDER_MANAGER` | Order Manager | Orders / customers / support focused; system role; permissions editable |
 | `DASHBOARD` | Dashboard | `view-dashboard` only; system role; permissions editable |
 
+Task tracker permissions: `view-tasks`, `create-tasks`, `update-tasks`, `delete-tasks`. See [tasks.md](./tasks.md). `ADMIN` is seeded with all four. `ORDER_MANAGER` is seeded with `view-tasks` and `update-tasks`.
+
 ---
 
 ## Endpoints
