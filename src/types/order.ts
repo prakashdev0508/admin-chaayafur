@@ -276,6 +276,8 @@ export type OrderLineInput = {
       type?: "CATALOG";
       productId: number;
       quantity: number;
+      /** Optional; CATALOG lines snapshot product HSN on the server when omitted. */
+      hsnCode?: string;
       woodId?: number;
       polishId?: number;
       fabricId?: number;

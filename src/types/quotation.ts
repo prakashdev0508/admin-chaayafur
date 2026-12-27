@@ -8,7 +8,7 @@ export type QuotationLineItem = {
   imageStorageKey?: string | null;
   quantity: number;
   unitPrice: number;
-  /** Optional 4–8 digit HSN for CUSTOM manual-order lines. */
+  /** GST HSN (4–8 digits). Auto-filled from the catalog product when available. */
   hsnCode?: string;
 };
 

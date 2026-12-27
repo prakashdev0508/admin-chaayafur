@@ -378,6 +378,19 @@ export function QuotationPreview({ draft, company }: QuotationPreviewProps) {
                           }}
                         >
                           {item.productName}
+                          {item.hsnCode ? (
+                            <span
+                              style={{
+                                display: "block",
+                                marginTop: 2,
+                                fontSize: 11,
+                                fontWeight: 400,
+                                color: MUTED,
+                              }}
+                            >
+                              HSN {item.hsnCode}
+                            </span>
+                          ) : null}
                         </span>
                       </div>
                     </td>
