@@ -252,7 +252,9 @@ async function buildProgrammaticPdf(
       const inclusive = lineTotal(item);
       return [
         String(index + 1).padStart(2, "0"),
-        item.productName,
+        item.hsnCode
+          ? `${item.productName}\nHSN ${item.hsnCode}`
+          : item.productName,
         String(item.quantity),
         formatQuoteAmount(taxableAmount(item.unitPrice)),
         formatQuoteAmount(taxableAmount(inclusive)),
