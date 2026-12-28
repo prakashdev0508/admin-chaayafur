@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/layout/PageHeader";
+import { QuotationDiscountFields } from "@/components/quotations/QuotationDiscountFields";
 import { QuotationLineItemsEditor } from "@/components/quotations/QuotationLineItemsEditor";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,12 +23,8 @@ import { queryKeys } from "@/lib/query-keys";
 import { isValidGstin } from "@/lib/address-utils";
 import { usePincodeLookup } from "@/hooks/usePincodeLookup";
 import { buildOrderAddressSnapshot } from "@/lib/order-address-snapshot";
-import {
-  clampDiscountPercent,
-  discountedUnitPrice,
-  listUnitPriceFromDiscounted,
-} from "@/lib/manual-order-discount";
 import { isValidHsnCode } from "@/lib/product-utils";
+import type { QuotationDiscountType } from "@/types/quotation";
 import { createAdminOrder } from "@/services/orders.service";
 import type { CreateAdminOrderPayload } from "@/types/order";
 import type { OrderLineInput } from "@/types/order";
@@ -63,8 +60,10 @@ export function ManualOrderCreatePage() {
   const [withoutPaymentLink, setWithoutPaymentLink] = useState(false);
 
   const [items, setItems] = useState<QuotationLineItem[]>([]);
-  const [listPrices, setListPrices] = useState<Record<string, number>>({});
-  const [discountPercent, setDiscountPercent] = useState<number | null>(null);
+  const [discountType, setDiscountType] = useState<QuotationDiscountType | null>(
+    null,
+  );
+  const [discountValue, setDiscountValue] = useState<number | null>(null);
 
   const shippingPincodeLookup = usePincodeLookup(shippingZipCode, {
     onResolved: (result) => {
@@ -85,13 +84,13 @@ export function ManualOrderCreatePage() {
 
   const canSubmitHint = useMemo(() => {
     if (items.length === 0) return "Add at least one item";
-    if (
-      discountPercent != null &&
-      (!Number.isFinite(discountPercent) || discountPercent < 0)
-    )
-      return "Enter a discount percentage";
-    if (discountPercent != null && discountPercent > 100)
-      return "Percentage discount cannot exceed 100";
+    if (discountType != null) {
+      if (discountValue == null || !Number.isFinite(discountValue))
+        return "Enter a discount value";
+      if (discountValue < 0) return "Discount value must be 0 or more";
+      if (discountType === "PERCENTAGE" && discountValue > 100)
+        return "Percentage discount cannot exceed 100";
+    }
     if (!phone.trim()) return "Enter customer phone";
     if (!recipientName.trim()) return "Enter recipient name";
     if (!shippingLine1.trim()) return "Enter shipping address";
@@ -121,7 +120,8 @@ export function ManualOrderCreatePage() {
     billingCity,
     billingState,
     billingZipCode,
-    discountPercent,
+    discountType,
+    discountValue,
   ]);
 
   const createMutation = useMutation({
@@ -146,77 +146,18 @@ export function ManualOrderCreatePage() {
     },
   });
 
-  function applyDiscountToItems(
-    nextItems: QuotationLineItem[],
-    bases: Record<string, number>,
-    percent: number | null,
-  ) {
-    return nextItems.map((item) => {
-      const listPrice = bases[item.id] ?? item.unitPrice;
-      return {
-        ...item,
-        unitPrice:
-          percent != null && percent > 0
-            ? discountedUnitPrice(listPrice, percent)
-            : listPrice,
-      };
-    });
-  }
-
   function handleItemsChange(nextItems: QuotationLineItem[]) {
-    const bases = { ...listPrices };
-    const nextIds = new Set(nextItems.map((item) => item.id));
-    for (const id of Object.keys(bases)) {
-      if (!nextIds.has(id)) delete bases[id];
-    }
-
-    const pricedItems = nextItems.map((item) => {
-      const previous = items.find((current) => current.id === item.id);
-      if (!previous) {
-        bases[item.id] = item.unitPrice;
-        return discountPercent != null && discountPercent > 0
-          ? {
-              ...item,
-              unitPrice: discountedUnitPrice(item.unitPrice, discountPercent),
-            }
-          : item;
-      }
-
-      if (item.unitPrice !== previous.unitPrice) {
-        bases[item.id] =
-          discountPercent != null &&
-          discountPercent > 0 &&
-          discountPercent < 100
-            ? listUnitPriceFromDiscounted(item.unitPrice, discountPercent)
-            : item.unitPrice;
-      } else if (bases[item.id] == null) {
-        bases[item.id] = item.unitPrice;
-      }
-
-      return item;
-    });
-
-    setListPrices(bases);
-    setItems(pricedItems);
+    setItems(nextItems);
   }
 
-  function handleDiscountPercentChange(raw: string) {
-    if (raw.trim() === "") {
-      setDiscountPercent(null);
-      setItems((current) => applyDiscountToItems(current, listPrices, null));
-      return;
-    }
-
-    const parsed = Number.parseFloat(raw);
-    if (!Number.isFinite(parsed)) {
-      setDiscountPercent(null);
-      setItems((current) => applyDiscountToItems(current, listPrices, null));
-      return;
-    }
-
-    const percent = clampDiscountPercent(parsed);
-    setDiscountPercent(percent);
-    setItems((current) => applyDiscountToItems(current, listPrices, percent));
+  function handleDiscountChange(patch: {
+    items?: QuotationLineItem[];
+    discountType?: QuotationDiscountType | null;
+    discountValue?: number | null;
+  }) {
+    if (patch.items) setItems(patch.items);
+    if ("discountType" in patch) setDiscountType(patch.discountType ?? null);
+    if ("discountValue" in patch) setDiscountValue(patch.discountValue ?? null);
   }
 
   async function handleCreate() {
@@ -258,12 +199,16 @@ export function ManualOrderCreatePage() {
       toast.error("Billing GSTIN must be 15 characters when provided");
       return;
     }
-    if (discountPercent != null) {
-      if (!Number.isFinite(discountPercent) || discountPercent < 0) {
-        toast.error("Enter a discount percentage");
+    if (discountType != null) {
+      if (discountValue == null || !Number.isFinite(discountValue)) {
+        toast.error("Enter a discount value");
         return;
       }
-      if (discountPercent > 100) {
+      if (discountValue < 0) {
+        toast.error("Discount value must be 0 or more");
+        return;
+      }
+      if (discountType === "PERCENTAGE" && discountValue > 100) {
         toast.error("Percentage discount cannot exceed 100");
         return;
       }
@@ -310,17 +255,13 @@ export function ManualOrderCreatePage() {
       }
     }
 
-    const persistReducedPrices =
-      discountPercent != null && discountPercent > 0;
-
     const orderItems: OrderLineInput[] = items.map((item) => {
       const image =
         item.imageUrl && item.imageStorageKey
           ? { url: item.imageUrl, storageKey: item.imageStorageKey }
           : null;
       const hsn = item.hsnCode?.trim() ?? "";
-      const sendAsCustom =
-        persistReducedPrices || item.productId == null || item.productId === 0;
+      const sendAsCustom = item.productId == null || item.productId === 0;
 
       if (sendAsCustom) {
         return {
@@ -350,6 +291,9 @@ export function ManualOrderCreatePage() {
       liftAccessAvailable,
       items: orderItems,
       ...(withoutPaymentLink ? { withoutPaymentLink: true } : {}),
+      ...(discountType != null && discountValue != null
+        ? { discountType, discountValue }
+        : {}),
     };
 
     await createMutation.mutateAsync(payload);
@@ -683,33 +627,15 @@ export function ManualOrderCreatePage() {
         <CardHeader>
           <CardTitle>Discount</CardTitle>
           <CardDescription>
-            Percentage only. The unit price of every added item is reduced on
-            this form before the order is created.
+            Optional cart-level discount on the line subtotal, same as
+            quotations: flat INR or percentage.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="manual-discount-percent">Discount (%)</Label>
-              <Input
-                id="manual-discount-percent"
-                type="number"
-                min={0}
-                max={100}
-                step="0.01"
-                value={discountPercent ?? ""}
-                onChange={(event) =>
-                  handleDiscountPercentChange(event.target.value)
-                }
-                placeholder="e.g. 10"
-              />
-            </div>
-            {discountPercent != null && discountPercent > 0 ? (
-              <p className="self-end text-sm text-muted-foreground">
-                Every unit price is reduced by {discountPercent}%.
-              </p>
-            ) : null}
-          </div>
+          <QuotationDiscountFields
+            draft={{ items, discountType, discountValue }}
+            onChange={handleDiscountChange}
+          />
         </CardContent>
       </Card>
 

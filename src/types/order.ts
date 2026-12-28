@@ -192,6 +192,10 @@ export type Order = {
   /** Set when cancelled (staff reason or system message). */
   cancellationReason?: string | null;
   subtotalAmount: string;
+  /** MANUAL staff/quotation discount: `FLAT` or `PERCENTAGE`. `null` when unused. */
+  discountType?: "FLAT" | "PERCENTAGE" | null;
+  /** MANUAL discount input: INR for `FLAT`, 0–100 for `PERCENTAGE`. */
+  discountValue?: string | null;
   discountAmount: string;
   /** Wallet redemption discount (`0.00` if none). */
   walletDiscountAmount?: string;
@@ -267,6 +271,9 @@ export type UpdateOrderPayload = {
   liftAccessAvailable?: boolean;
   items?: OrderLineInput[];
   payment?: { notes: string };
+  /** MANUAL only. Send `null` with `discountValue: null` to clear. */
+  discountType?: "FLAT" | "PERCENTAGE" | null;
+  discountValue?: number | null;
 };
 
 export type OrderLineInput = {
@@ -338,6 +345,10 @@ export type CreateAdminOrderPayload = {
   shippingAmount?: number;
   /** When true, skips Razorpay payment-link creation. */
   withoutPaymentLink?: boolean;
+  /** Cart-level discount. Must be sent with `discountValue`. */
+  discountType?: "FLAT" | "PERCENTAGE";
+  /** FLAT: INR ≥ 0. PERCENTAGE: 0–100. Required when `discountType` is set. */
+  discountValue?: number;
 };
 
 export type MarkPaidOrderPayload = {

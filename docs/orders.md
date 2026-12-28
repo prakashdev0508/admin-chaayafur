@@ -12,6 +12,7 @@ Checkout from frontend cart, Razorpay payment links, order tracking, and staff o
 - **Checkout** — send `items` in the body (legacy) or `useCart: true` to charge the saved server cart
 - **Server-side pricing** — totals use `Product.price` plus **product-level** wood / polish / fabric `priceAdjustment` values and selected free-form `customization` prices; frontend prices are never trusted (see [products.md](./products.md#product-level-customization-pricing))
 - **Order types** — `CHECKOUT` (customer cart + Razorpay) or `MANUAL` (staff-created). Same `Order` table, tracking, and invoices. MANUAL orders get a **shareable Razorpay payment link** (6-month max expiry) by default, or skip the link with `withoutPaymentLink: true` (e.g. totals above Razorpay’s ~₹5L payment-link limit). They can also be completed with staff mark-paid.
+- **MANUAL discount** — optional cart-level `discountType` (`FLAT` | `PERCENTAGE`) + `discountValue`, same rules as quotations. Server stores resolved `discountAmount` and subtracts it from the order total.
 - **Order line snapshots** — checkout and admin create store `productName` (and optional image), optional `hsnCode`, plus unit price and wood/polish/fabric adjustments so historical totals and invoices stay fixed even if a catalog product is renamed or a custom line has no `productId`
 - **Stock is decremented** atomically when the order is created (catalog lines only; custom/off-catalog lines skip stock)
 - **Stock is restored** when a **CHECKOUT** payment fails/expires (webhook) or staff cancels an order (catalog lines only). MANUAL link expiry does **not** fail the order.
@@ -29,7 +30,7 @@ When `RESEND_API_KEY` is set (and `RESEND_ENABLED` is not `false`), the API send
 | Order received / placed | Order becomes `CONFIRMED` (Razorpay webhook, staff mark-paid for MANUAL, or staff PATCH on checkout). Email includes Performa invoice PDF attachment when available. |
 | Order shipped | Staff sets status `SHIPPED` |
 | Order delivered | Staff sets status `DELIVERED` |
-| Order cancelled | Staff sets order to `CANCELLED` |
+| Order cancelled | Staff sets a **CHECKOUT** order to `CANCELLED` (MANUAL cancels do not send email) |
 | Payment failed | Order becomes `PAYMENT_FAILED` (failed/expired webhook or checkout link failure) |
 
 Env: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_ENABLED`, optional `EMAIL_STORE_URL` for the “View order” CTA. Templates live in `src/modules/email/templates/`.
@@ -101,7 +102,7 @@ Razorpay webhook → Order CONFIRMED + Performa invoice (or PAYMENT_FAILED + sto
 | `UNDER_PRODUCTION` | Product is under production / manufacturing |
 | `PACKING` | Product packing in progress |
 | `SHIPPED` | Order shipped |
-| `DELIVERED` | Order delivered; **Tax** invoice (`YYYYMMDD-XXXX`) generated |
+| `DELIVERED` | Order delivered; **Tax** invoice (`{FY}-{serial}`, e.g. `2026-27-11`) generated |
 | `REFUND_INITIATED` | Legacy enum value — refunds no longer set this; use `Refund.status` / `?refundStatus=` |
 | `PARTIALLY_REFUNDED` | Legacy enum value — refunds no longer set this |
 | `REFUNDED` | Legacy enum value — full refund sets `Payment.status = REFUNDED` only; order status stays operational |
@@ -389,6 +390,8 @@ Staff pass a **phone** (mandatory). If no customer exists for that number, one i
   "deliveryFloor": 0,
   "liftAccessAvailable": true,
   "withoutPaymentLink": false,
+  "discountType": "PERCENTAGE",
+  "discountValue": 10,
   "shipping": {
     "name": "Priya Sharma",
     "email": "priya@example.com",
@@ -419,6 +422,8 @@ Staff pass a **phone** (mandatory). If no customer exists for that number, one i
 | `items[].type` | `CATALOG` (live product, server-priced) or `CUSTOM` (admin name + unit price) |
 | `items[].hsnCode` | Optional 4–8 digit HSN. For `CUSTOM`, stored on the order line and used on invoices. For `CATALOG`, product HSN is snapshotted (body value ignored). Omit on CUSTOM → invoice shows `-` |
 | `shippingAmount` | Optional override; otherwise computed from site settings |
+| `discountType` | Optional. `FLAT` (INR off subtotal) or `PERCENTAGE` (0–100 of line subtotal). Must be sent with `discountValue` |
+| `discountValue` | Optional. **FLAT**: INR ≥ 0. **PERCENTAGE**: 0–100. Required when `discountType` is set. Server stores resolved `discountAmount` (capped at subtotal) |
 | `withoutPaymentLink` | Optional. Default `false`. When `true`, skips Razorpay payment-link creation. Use for high-value orders (above Razorpay’s ~₹5,00,000 payment-link limit) or offline-only collection. `payment.paymentLinkUrl` is `null`. Mark-paid still works; staff can later call regenerate-payment-link if a link is needed and the amount is within Razorpay limits |
 | Catalog stock | Decremented for `CATALOG` lines only |
 
@@ -426,7 +431,9 @@ Response is the same order detail shape as `GET /orders/:id`, with `orderType: "
 
 Share `payment.paymentLinkUrl` (`https://rzp.io/...`) with the customer when a link was created. The link is not bound to a login — anyone with the URL can pay. Checkout links still expire in `RAZORPAY_PAYMENT_LINK_EXPIRE_MINUTES` (default 30); MANUAL links omit `expire_by` so Razorpay uses its 6-month maximum.
 
-If Razorpay link creation fails (and `withoutPaymentLink` was not set), the order is marked `PAYMENT_FAILED` and stock is restored in the same request (same as checkout).
+If Razorpay link/order creation fails (and `withoutPaymentLink` was not set), the draft MANUAL order is **hard-deleted** and stock is restored in the same request — no `PAYMENT_FAILED` orphan and **no customer email**. The API returns a clear error (including Razorpay’s description). Amounts above Razorpay’s ~₹5,00,000 payment-link limit should use `withoutPaymentLink: true` instead.
+
+Customer checkout still uses `PAYMENT_FAILED` compensation on link failure (see [payments.md](./payments.md)).
 
 ## POST /api/v1/admin/orders/:id/regenerate-payment-link
 
@@ -747,6 +754,7 @@ Staff order update with audit logging. **ADMIN** and **SUPER_ADMIN** can perform
 | `items[]` | Yes | No |
 | `deliveryFloor` | Yes | No |
 | `liftAccessAvailable` | Yes | No |
+| `discountType`, `discountValue` | MANUAL only | No (`403`) |
 | `payment.notes` | Yes | No |
 
 ### Request body
@@ -771,6 +779,8 @@ All fields optional; at least one required.
 | `payment.notes` | string | Staff notes on payment record |
 | `deliveryFloor` | integer | Recalculates floor charge |
 | `liftAccessAvailable` | boolean | Recalculates floor charge |
+| `discountType` | string \| null | **MANUAL only**. `FLAT` or `PERCENTAGE`. Send `null` with `discountValue: null` to clear. Recalculates `discountAmount` and `totalAmount` |
+| `discountValue` | number \| null | **MANUAL only**. FLAT INR or PERCENTAGE 0–100. Recalculates totals. Changing items also recomputes a percentage discount from the new subtotal |
 
 ### Restrictions
 
@@ -786,7 +796,7 @@ All fields optional; at least one required.
 |--------|--------|
 | → `CONFIRMED` | Order-received email sent; **Performa** invoice generated |
 | → `DELIVERED` | Delivered email sent; **Tax** invoice generated |
-| → `CANCELLED` | Requires `cancellationReason`; stock restored for all line items; cancelled email sent |
+| → `CANCELLED` | Requires `cancellationReason`; stock restored for all line items; cancelled email sent for **CHECKOUT** only (not MANUAL) |
 | `items` / floor changed on confirmed order (before delivery) with invoice | **Performa** invoice regenerated |
 | `items` changed | `totalAmount` and `payment.amount` recalculated; stock delta applied |
 
@@ -884,7 +894,9 @@ All of `POST /orders` and `GET /orders/:id` return this shape (wrapped in `{ suc
 | `billingAddressId` | integer \| null | Soft link (`null` if same as shipping or address deleted). Prefer `billingAddress` snapshot. |
 | `status` | string | `PENDING` \| `CONFIRMED` \| `SHIPPED` \| `DELIVERED` \| `REFUND_INITIATED` \| `PARTIALLY_REFUNDED` \| `REFUNDED` \| `CANCELLED` |
 | `subtotalAmount` | string | Sum of line items before discount |
-| `discountAmount` | string | Coupon discount ( `0.00` if none) |
+| `discountType` | string \| null | MANUAL staff/quotation discount: `FLAT` or `PERCENTAGE`. `null` when unused (checkout coupons use `coupon`) |
+| `discountValue` | string \| null | MANUAL discount input: INR for `FLAT`, 0–100 for `PERCENTAGE` |
+| `discountAmount` | string | Resolved discount in INR (coupon, quotation, or MANUAL staff discount; `0.00` if none) |
 | `walletDiscountAmount` | string | Wallet redemption discount (`0.00` if none) |
 | `shippingAmount` | string | Shipping fee applied at checkout |
 | `deliveryFloor` | integer | Floor for delivery (`0` = ground) |
@@ -1013,7 +1025,7 @@ Each summary includes:
 |-------|------|-------------|
 | `id` | integer | Invoice ID |
 | `invoiceType` | string \| null | `PERFORMA` or `TAX` |
-| `invoiceNumber` | string | e.g. `PF-20260710-0001` or `20260715-0001` |
+| `invoiceNumber` | string | e.g. `PF-20260710-0001` or `2026-27-11` |
 | `issuedAt` | string | ISO timestamp |
 | `totalAmount` | string | Invoice total |
 | `pdfUrl` | string \| null | Public PDF URL when uploaded |

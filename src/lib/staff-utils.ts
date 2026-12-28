@@ -12,6 +12,19 @@ export function formatStaffName(
   return name || staff.email || "—";
 }
 
+export function staffInitials(
+  staff:
+    | Pick<StaffCreator, "firstName" | "lastName" | "email">
+    | null
+    | undefined,
+) {
+  if (!staff) return "?";
+  const first = staff.firstName?.[0] ?? "";
+  const last = staff.lastName?.[0] ?? "";
+  const initials = `${first}${last}`.trim();
+  return initials ? initials.toUpperCase() : staff.email.slice(0, 2).toUpperCase();
+}
+
 /** @deprecated Prefer formatRoleLabel — kept for existing call sites */
 export const staffRoleLabels: Record<string, string> = {
   SUPER_ADMIN: "Super Admin",
