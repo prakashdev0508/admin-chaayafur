@@ -20,6 +20,7 @@ import {
   Store,
   FileClock,
   FileText,
+  ClipboardList,
   Gift,
   Search,
   Megaphone,
@@ -133,6 +134,12 @@ const navMain: NavItem[] = [
     url: "/support-tickets",
     icon: LifeBuoy,
     permission: PERMISSIONS.VIEW_ORDER_SUPPORT,
+  },
+  {
+    title: "Tasks",
+    url: "/tasks",
+    icon: ClipboardList,
+    permission: PERMISSIONS.VIEW_TASKS,
   },
 ];
 

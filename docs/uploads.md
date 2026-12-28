@@ -44,6 +44,7 @@ Admin UI  →  POST /uploads/sub-category-images  →  R2 bucket
 | `POST /uploads/media-vendor-images` | `create-media` **or** `update-media` | Yes | Yes | No |
 | `POST /uploads/media-images` | `create-media` **or** `update-media` | Yes | Yes | No |
 | `POST /uploads/admin-review-images` | `create-admin-reviews` **or** `update-admin-reviews` | Yes | Yes | No |
+| `POST /uploads/task-images` | `create-tasks` **or** `update-tasks` | Yes | Yes | Yes |
 | `POST /uploads/logo-images` | `update-settings` | Yes | Yes | No |
 | `POST /uploads/favicon-images` | `update-settings` | Yes | Yes | No |
 | `POST /uploads/support-images` | Customer JWT | Yes | No | No |
@@ -88,6 +89,7 @@ Set in `.env` (see `.env.example`):
 | `POST` | `/api/v1/uploads/media-vendor-images` | `201` |
 | `POST` | `/api/v1/uploads/media-images` | `201` |
 | `POST` | `/api/v1/uploads/admin-review-images` | `201` |
+| `POST` | `/api/v1/uploads/task-images` | `201` |
 | `POST` | `/api/v1/uploads/logo-images` | `201` |
 | `POST` | `/api/v1/uploads/favicon-images` | `201` |
 | `POST` | `/api/v1/uploads/support-images` | `201` |
@@ -364,6 +366,30 @@ curl -X POST http://localhost:5000/api/v1/uploads/admin-review-images \
 ```
 
 Attach via [admin-reviews.md](./admin-reviews.md) (`POST` / `PATCH /admin/reviews`) using `images[].url` + `images[].storageKey`.
+
+---
+
+## POST /api/v1/uploads/task-images
+
+Upload a staff task image (stored under `tasks/{year}/{month}/…`).
+
+| | |
+|---|---|
+| **Auth** | Bearer token required |
+| **Permission** | `create-tasks` or `update-tasks` |
+| **Content-Type** | `multipart/form-data` |
+| **Field** | `file` (binary) |
+| **Status** | `201` |
+
+### cURL
+
+```bash
+curl -X POST http://localhost:5000/api/v1/uploads/task-images \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@/path/to/task.jpg"
+```
+
+Attach via [tasks.md](./tasks.md) (`POST` / `PATCH /admin/tasks`) using `images[].url` + `images[].storageKey`.
 
 ---
 

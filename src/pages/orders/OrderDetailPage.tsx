@@ -1301,7 +1301,15 @@ export function OrderDetailPage() {
                 {order.discountAmount &&
                   parseFloat(order.discountAmount) > 0 && (
                     <div className="flex justify-between gap-4 text-sm sm:text-base">
-                      <span className="text-muted-foreground">Discount</span>
+                      <span className="text-muted-foreground">
+                        Discount
+                        {order.discountType === "PERCENTAGE" &&
+                        order.discountValue != null
+                          ? ` (${order.discountValue}%)`
+                          : order.discountType === "FLAT"
+                            ? " (flat)"
+                            : ""}
+                      </span>
                       <span className="tabular-nums text-[#346538]">
                         -{formatCurrency(order.discountAmount)}
                       </span>

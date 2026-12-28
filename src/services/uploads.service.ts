@@ -212,3 +212,13 @@ export function uploadAdminReviewImage(file: File) {
     formData,
   ).then(normalizeUploadResponse);
 }
+
+export function uploadTaskImage(file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  return apiFormRequest<UploadApiResult | UploadApiResult[]>(
+    "/uploads/task-images",
+    formData,
+  ).then(normalizeUploadResponse);
+}
