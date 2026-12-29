@@ -35,16 +35,16 @@ export function TaskListMobileCards({ tasks }: TaskListMobileCardsProps) {
             ) : null}
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-3">
-                <p className="font-medium tracking-tight">{task.title}</p>
+                <p
+                  title={task.title}
+                  className="line-clamp-2 max-h-[50px] overflow-hidden font-medium tracking-tight"
+                >
+                  {task.title}
+                </p>
                 <StatusBadge variant={taskStatusVariant(task.status)}>
                   {TASK_STATUS_LABELS[task.status]}
                 </StatusBadge>
               </div>
-              {task.description ? (
-                <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                  {task.description}
-                </p>
-              ) : null}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <StatusBadge variant={taskPriorityVariant(task.priority)}>
                   {TASK_PRIORITY_LABELS[task.priority]}

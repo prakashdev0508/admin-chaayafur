@@ -61,11 +61,18 @@ export type ProductCustomizationPick = {
   value: string;
 };
 
+export type ProductFaq = {
+  question: string;
+  answer: string;
+};
+
 export type Product = {
   id: number;
   name: string;
   slug: string;
   description: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
   price: string;
   priceWithoutDiscount?: string | null;
   /** Optional GST HSN (4–8 digits); invoices fall back to INVOICE_HSN when omitted. */
@@ -78,6 +85,7 @@ export type Product = {
   isNewArrival: boolean;
   isRecommended: boolean;
   productFeatures: string[];
+  faqs?: ProductFaq[];
   customization?: ProductCustomizationOption[];
   woods?: ProductWood[];
   /** Flat polish assignments (also nested under each wood). */
@@ -147,6 +155,8 @@ export type CreateProductPayload = {
   name: string;
   slug: string;
   description?: string;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
   price: number;
   priceWithoutDiscount?: number | null;
   hsnCode?: string | null;
@@ -161,6 +171,7 @@ export type CreateProductPayload = {
   isNewArrival?: boolean;
   isRecommended?: boolean;
   productFeatures?: string[];
+  faqs?: ProductFaq[];
   customization?: ProductCustomizationOption[];
   woods?: ProductWoodAssignment[];
   polishes?: ProductPolishAssignment[];
@@ -210,6 +221,8 @@ export type ProductFormValues = {
   name: string;
   slug: string;
   description: string;
+  metaTitle: string;
+  metaDescription: string;
   price: string;
   priceWithoutDiscount: string;
   hsnCode: string;
@@ -224,6 +237,7 @@ export type ProductFormValues = {
   isNewArrival: boolean;
   isRecommended: boolean;
   productFeatures: string[];
+  faqs: ProductFaq[];
   customization: ProductCustomizationFormEntry[];
   images: ProductImageInput[];
 };

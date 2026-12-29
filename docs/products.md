@@ -11,6 +11,8 @@ Create, update, and list furniture products.
 - **No delete endpoint** — use `isActive: false` to soft-hide products
 - **Product images** — upload via [uploads.md](./uploads.md) (Cloudflare R2), then attach URLs in product create/update (max **11** per product)
 - **`productFeatures`** — optional array of feature strings (e.g. `"Solid oak wood"`, `"1-year warranty"`) for product detail bullets; max **10** items, 200 chars each
+- **`metaTitle`** / **`metaDescription`** — optional SEO fields for the product page (max **120** / **320** chars). Returned on create/update/detail; send `null` or `""` on PATCH to clear. Storefront can fall back to `name` / `description` when unset
+- **`faqs`** — optional product-page FAQ section: `{ question, answer }[]` (max **20**; question max 300 chars, answer max 2000). Returned on create/update/detail. Omit on PATCH to leave unchanged; pass `[]` to clear
 - **Bulk Excel upload** — stage images via ZIP (`{productSlug}__{sortOrder}.{ext}`), download a sample template with dropdowns, then enqueue an Excel job that matches staged images by slug (see [Bulk upload](#bulk-upload) and [upload-jobs.md](./upload-jobs.md))
 - **Catalog Excel export** — `GET /admin/products/export` downloads a products workbook (core fields, category/sub-category names & slugs, website URL, customization JSON). Requires `view-products` (see [Export products](#get-apiv1adminproductsexport))
 - **CMS tags** — optional booleans `isBestSeller`, `isFeaturedProduct`, `isMostPopular`, `isNewArrival`, `isRecommended` for storefront sections; filter with `GET /products?tag=isFeaturedProduct`, or assign via `PATCH /admin/cms/products/:id/tags` (see [home.md](./home.md)). Public `GET /products` lists **recommended** products first only on the default newest browse sort (`prioritizeRecommended=true`); explicit sorts (price, name, oldest) use the selected order as-is. Pass `prioritizeRecommended=false` for admin-style ordering.
@@ -207,6 +209,8 @@ Authorization: Bearer <accessToken>
   "name": "Oak Dining Table",
   "slug": "oak-dining-table",
   "description": "Solid oak dining table for 6 people",
+  "metaTitle": "Oak Dining Table | Chaaya Furnitures",
+  "metaDescription": "Shop a solid oak dining table that seats 6. Made to order with custom wood and fabric options.",
   "price": 24999.99,
   "priceWithoutDiscount": 29999.99,
   "stock": 10,
@@ -223,6 +227,12 @@ Authorization: Bearer <accessToken>
     "Solid oak wood",
     "Seats 6 people",
     "1-year warranty"
+  ],
+  "faqs": [
+    {
+      "question": "What wood is used in this table?",
+      "answer": "This dining table is made from solid oak with a matte finish."
+    }
   ],
   "woods": [
     { "woodId": 1, "isActive": true, "priceAdjustment": 3000 },
@@ -255,6 +265,8 @@ Authorization: Bearer <accessToken>
 | `name` | string | Yes | — |
 | `slug` | string | Yes | Unique across all products |
 | `description` | string | No | — |
+| `metaTitle` | string | No | SEO title. Max 120 chars. `null` or `""` clears |
+| `metaDescription` | string | No | SEO meta description. Max 320 chars. `null` or `""` clears |
 | `price` | number | Yes | Min `0`. **Selling price** (after discount). Used for cart, checkout, and filters. |
 | `priceWithoutDiscount` | number | No | Min `0`. Compare-at / MRP before discount. Optional; does not affect checkout. |
 | `hsnCode` | string | No | 4–8 digits. Optional GST HSN; invoices show `-` when omitted. |
@@ -269,6 +281,7 @@ Authorization: Bearer <accessToken>
 | `isNewArrival` | boolean | No | Default `false` — CMS merchandising tag |
 | `isRecommended` | boolean | No | Default `false` — CMS merchandising tag |
 | `productFeatures` | string[] | No | Max 10 items; each string max 200 chars. Default `[]` |
+| `faqs` | array | No | `{ question, answer }[]`. Max 20. Question max 300 chars; answer max 2000. Default `[]`. Omit on update to leave unchanged; `[]` clears |
 | `woods` | array | No | `{ woodId, isActive?, priceAdjustment? }[]` — assign woods for this product. Pass `[]` to clear. `priceAdjustment` defaults to `0`. See [woods.md](./woods.md) |
 | `polishes` | array | No | `{ woodPolishId, isActive?, priceAdjustment? }[]` — assign polishes for this product. Each polish must belong to an assigned wood. Pass `[]` to clear. Defaults to `0` when omitted |
 | `fabrics` | array | No | `{ fabricId, isActive?, priceAdjustment? }[]` — assign fabrics for this product. Pass `[]` to clear. `priceAdjustment` defaults to `0`. See [fabrics.md](./fabrics.md) |
@@ -285,6 +298,8 @@ Authorization: Bearer <accessToken>
     "name": "Oak Dining Table",
     "slug": "oak-dining-table",
     "description": "Solid oak dining table for 6 people",
+    "metaTitle": "Oak Dining Table | Chaaya Furnitures",
+    "metaDescription": "Shop a solid oak dining table that seats 6. Made to order with custom wood and fabric options.",
     "price": "24999.99",
     "priceWithoutDiscount": "29999.99",
     "stock": 10,
@@ -298,6 +313,12 @@ Authorization: Bearer <accessToken>
       "Solid oak wood",
       "Seats 6 people",
       "1-year warranty"
+    ],
+    "faqs": [
+      {
+        "question": "What wood is used in this table?",
+        "answer": "This dining table is made from solid oak with a matte finish."
+      }
     ],
     "categoryIds": [1],
   "subCategoryIds": [1],
@@ -414,6 +435,8 @@ Header names are case-insensitive. Backend appends **`imagesAttached`** and **`s
 | `name` | Yes | string |
 | `slug` | Yes | unique slug (must match staged image filenames) |
 | `description` | No | string |
+| `metaTitle` | No | SEO title, max 120 chars |
+| `metaDescription` | No | SEO meta description, max 320 chars |
 | `price` | Yes | number |
 | `priceWithoutDiscount` | No | number |
 | `hsnCode` | No | 4–8 digit HSN (optional) |
@@ -428,6 +451,7 @@ Header names are case-insensitive. Backend appends **`imagesAttached`** and **`s
 | `isNewArrival` | No | `true` / `false` |
 | `isRecommended` | No | `true` / `false` |
 | `productFeatures` | No | pipe-separated, max 10: `Solid oak\|Seats 6\|1-year warranty` |
+| `faqs` | No | JSON array of `{question, answer}`, max 20. Example: `[{"question":"What wood is used?","answer":"Solid oak."}]` |
 | `wood1` … `wood3` | No | **dropdown** of woods; each paired with a price column |
 | `wood1Price` … `wood3Price` | No | number ≥ 0; the `priceAdjustment` for the wood in the same slot (blank = `0`) |
 | `polish1` … `polish3` | No | **dropdown** of polishes; each must belong to an assigned wood |
@@ -585,6 +609,8 @@ Partial update. All body fields are optional.
 | `name` | string | — |
 | `slug` | string | Unique across all products |
 | `description` | string | — |
+| `metaTitle` | string \| null | SEO title. `null` or `""` clears |
+| `metaDescription` | string \| null | SEO meta description. `null` or `""` clears |
 | `price` | number | Min `0`. Selling price (after discount). |
 | `priceWithoutDiscount` | number | Min `0`. Compare-at / MRP before discount. |
 | `hsnCode` | string | Optional 4–8 digit HSN code. |
@@ -599,6 +625,7 @@ Partial update. All body fields are optional.
 | `isNewArrival` | boolean | CMS tag |
 | `isRecommended` | boolean | CMS tag |
 | `productFeatures` | string[] | Replace entire list. Pass `[]` to clear all features |
+| `faqs` | array | Replace the product FAQ section. Pass `[]` to clear. Omit to leave unchanged |
 | `customization` | array | Replace free-form options (`isActive` defaults to `true`). Pass `[]` to clear. Omit to leave unchanged |
 | `woods` | array | Replace wood assignments. `{ woodId, isActive?, priceAdjustment? }[]`. Pass `[]` to clear |
 | `polishes` | array | Replace polish assignments. `{ woodPolishId, isActive?, priceAdjustment? }[]`. Pass `[]` to clear. Must belong to assigned woods |
@@ -640,7 +667,7 @@ curl -X PATCH http://localhost:5000/api/v1/products/1 \
 
 Downloads `products-export.xlsx` with one row per product:
 
-- Core: id, name, slug, description, price, MRP, stock, active, CMS flags, HSN, warranty, features, timestamps
+- Core: id, name, slug, description, meta title, meta description, price, MRP, stock, active, CMS flags, HSN, warranty, features, FAQs (JSON), timestamps
 - Taxonomy: category / sub-category names and slugs (pipe-separated)
 - Website URL: `{FRONTEND_URL}/{categorySlug}/{subCategorySlug}/{productSlug}` using the first category and that category’s sub-category
 - `customization` as JSON
@@ -672,7 +699,7 @@ curl -OJ "http://localhost:5000/api/v1/admin/products/export?isActive=true" \
 **Use this for the admin Add/Edit Product page.** Returns the full product payload for any product (including inactive), with no HTTP cache:
 
 - `price` and `priceWithoutDiscount` (MRP; `null` when not set)
-- `description`, `stock`, CMS flags, `productFeatures`
+- `description`, `metaTitle`, `metaDescription`, `stock`, CMS flags, `productFeatures`, `faqs`
 - Full `images[]` (with `storageKey`)
 - `woods[]` / `polishes[]` / `fabrics[]` with `priceAdjustment` and availability
 - `subCategory` (+ parent category)
@@ -730,7 +757,7 @@ GET /api/v1/products/oak-dining-table
 
 ### Success response `200`
 
-Same shape as the create/update response: `description`, full `images` array, `productFeatures`, `woods` / `polishes` / `fabrics` (with `priceAdjustment`), `customization` (**includes inactive** options), `subCategory`, etc.
+Same shape as the create/update response: `description`, `metaTitle`, `metaDescription`, full `images` array, `productFeatures`, `faqs`, `woods` / `polishes` / `fabrics` (with `priceAdjustment`), `customization` (**includes inactive** options), `subCategory`, etc.
 
 `customization[]` uses `isActive` and `isAvailable` (same boolean). When `false`, show **currently not available** on the storefront and do not send that pick to cart/checkout.
 
@@ -742,6 +769,8 @@ Same shape as the create/update response: `description`, full `images` array, `p
     "name": "Oak Dining Table",
     "slug": "oak-dining-table",
     "description": "Solid oak dining table for 6 people",
+    "metaTitle": "Oak Dining Table | Chaaya Furnitures",
+    "metaDescription": "Shop a solid oak dining table that seats 6. Made to order with custom wood and fabric options.",
     "price": "24999.99",
     "priceWithoutDiscount": "29999.99",
     "stock": 10,
@@ -755,6 +784,12 @@ Same shape as the create/update response: `description`, full `images` array, `p
       "Solid oak wood",
       "Seats 6 people",
       "1-year warranty"
+    ],
+    "faqs": [
+      {
+        "question": "What wood is used in this table?",
+        "answer": "This dining table is made from solid oak with a matte finish."
+      }
     ],
     "customization": [
       {
