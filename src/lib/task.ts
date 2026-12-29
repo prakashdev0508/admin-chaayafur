@@ -75,6 +75,17 @@ export function isTaskClosed(status: TaskStatus) {
   return status === "DONE" || status === "CANCELLED";
 }
 
+const TASK_LIST_TITLE_WORD_LIMIT = 20;
+
+/** Keep list headings short enough to scan; full title stays on hover and detail. */
+export function formatTaskListTitle(title: string) {
+  const words = title.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= TASK_LIST_TITLE_WORD_LIMIT) {
+    return title.trim();
+  }
+  return `${words.slice(0, TASK_LIST_TITLE_WORD_LIMIT).join(" ")}...`;
+}
+
 export function taskStatusVariant(status: TaskStatus): StatusVariant {
   switch (status) {
     case "OPEN":
