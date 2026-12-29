@@ -1,11 +1,11 @@
 import { type ColumnDef } from "@tanstack/react-table";
-import { Eye, ImageIcon, MessageSquare } from "lucide-react";
+import { Eye, MessageSquare } from "lucide-react";
 import { Link } from "react-router-dom";
-import { TaskStaffAvatar } from "@/components/tasks/TaskStaffAvatar";
 import { buttonVariants } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate } from "@/lib/format";
 import {
+  formatTaskListTitle,
   TASK_PRIORITY_LABELS,
   TASK_STATUS_LABELS,
   taskPriorityVariant,
@@ -23,29 +23,14 @@ export const taskColumns: ColumnDef<TaskListItem>[] = [
     accessorKey: "title",
     header: "Task",
     cell: ({ row }) => (
-      <div className="flex min-w-0 items-center gap-3">
-        {row.original.coverImageUrl ? (
-          <img
-            src={row.original.coverImageUrl}
-            alt=""
-            className="size-10 shrink-0 rounded-lg object-cover ring-1 ring-foreground/10"
-          />
-        ) : (
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-            <ImageIcon className="size-4" />
-          </div>
-        )}
-        <div className="min-w-0">
-          <Link
-            to={`/tasks/${row.original.id}`}
-            onClick={stopRowClick}
-            title={row.original.title}
-            className="line-clamp-2 max-h-[50px] overflow-hidden font-medium hover:underline"
-          >
-            {row.original.title}
-          </Link>
-        </div>
-      </div>
+      <Link
+        to={`/tasks/${row.original.id}`}
+        onClick={stopRowClick}
+        title={row.original.title}
+        className="block max-w-[28rem] truncate font-medium hover:underline"
+      >
+        {formatTaskListTitle(row.original.title)}
+      </Link>
     ),
   },
   {
@@ -72,11 +57,6 @@ export const taskColumns: ColumnDef<TaskListItem>[] = [
     ),
   },
   {
-    id: "assignee",
-    header: "Assignee",
-    cell: ({ row }) => <TaskStaffAvatar staff={row.original.assignee} />,
-  },
-  {
     accessorKey: "dueAt",
     header: "Due",
     cell: ({ row }) => {
@@ -100,10 +80,6 @@ export const taskColumns: ColumnDef<TaskListItem>[] = [
     header: "Activity",
     cell: ({ row }) => (
       <div className="flex items-center gap-3 text-sm text-muted-foreground">
-        <span className="inline-flex items-center gap-1" title="Photos">
-          <ImageIcon className="size-3.5" />
-          {row.original.imageCount}
-        </span>
         <span className="inline-flex items-center gap-1" title="Comments">
           <MessageSquare className="size-3.5" />
           {row.original.commentCount}
