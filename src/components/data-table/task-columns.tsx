@@ -39,17 +39,11 @@ export const taskColumns: ColumnDef<TaskListItem>[] = [
           <Link
             to={`/tasks/${row.original.id}`}
             onClick={stopRowClick}
-            className="font-medium hover:underline"
+            title={row.original.title}
+            className="line-clamp-2 max-h-[50px] overflow-hidden font-medium hover:underline"
           >
             {row.original.title}
           </Link>
-          {row.original.description ? (
-            <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-              {row.original.description}
-            </p>
-          ) : (
-            <p className="mt-0.5 text-xs text-muted-foreground">No description</p>
-          )}
         </div>
       </div>
     ),
