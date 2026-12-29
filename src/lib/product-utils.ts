@@ -1,6 +1,8 @@
+import { normalizeRichText } from "@/lib/rich-text";
 import type {
   CreateProductPayload,
   Product,
+  ProductFaq,
   ProductFormValues,
   ProductImageInput,
   ProductListItem,
@@ -130,6 +132,8 @@ export function productToFormValues(product: Product): ProductFormValues {
     name: product.name,
     slug: product.slug,
     description: product.description ?? "",
+    metaTitle: product.metaTitle ?? "",
+    metaDescription: product.metaDescription ?? "",
     price: product.price,
     priceWithoutDiscount: product.priceWithoutDiscount ?? "",
     hsnCode: product.hsnCode ?? "",
@@ -145,6 +149,10 @@ export function productToFormValues(product: Product): ProductFormValues {
     isNewArrival: product.isNewArrival ?? false,
     isRecommended: product.isRecommended ?? false,
     productFeatures: product.productFeatures,
+    faqs: (product.faqs ?? []).map((faq) => ({
+      question: faq.question,
+      answer: faq.answer,
+    })),
     customization: customizationToForm(product.customization),
     images:
       product.images.length > 0
@@ -209,11 +217,22 @@ export function formValuesToCreatePayload(
   const warrantyMonths = warrantyRaw
     ? Number.parseInt(warrantyRaw, 10)
     : null;
+  const description = normalizeRichText(values.description);
+  const metaTitle = values.metaTitle.trim();
+  const metaDescription = normalizeRichText(values.metaDescription);
+  const faqs: ProductFaq[] = values.faqs
+    .map((faq) => ({
+      question: faq.question.trim(),
+      answer: faq.answer.trim(),
+    }))
+    .filter((faq) => faq.question && faq.answer);
 
   return {
     name: values.name.trim(),
     slug: values.slug.trim(),
-    description: values.description.trim() || undefined,
+    description,
+    metaTitle: metaTitle || null,
+    metaDescription: metaDescription || null,
     price: parseFloat(values.price),
     priceWithoutDiscount: mrp ? parseFloat(mrp) : null,
     hsnCode: hsn || null,
@@ -231,6 +250,7 @@ export function formValuesToCreatePayload(
     isNewArrival: values.isNewArrival,
     isRecommended: values.isRecommended,
     productFeatures: values.productFeatures,
+    faqs,
     customization: formCustomizationToPayload(values.customization),
     woods: [],
     polishes: [],

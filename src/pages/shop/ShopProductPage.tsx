@@ -382,6 +382,27 @@ export function ShopProductPage() {
             <ProductDescription description={product.description} />
           )}
 
+          {(product.faqs ?? []).length > 0 && (
+            <div className="space-y-3">
+              <p className="text-sm font-medium text-[#1F1610]">FAQs</p>
+              <div className="overflow-hidden rounded-2xl border border-[#E8DFD3]">
+                {(product.faqs ?? []).map((faq, index) => (
+                  <div
+                    key={`${faq.question}-${index}`}
+                    className="space-y-1 border-b border-[#E8DFD3] px-4 py-3 last:border-b-0"
+                  >
+                    <p className="text-sm font-medium text-[#1F1610]">
+                      {faq.question}
+                    </p>
+                    <p className="text-sm leading-relaxed text-[#6B5C4F]">
+                      {faq.answer}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {featurePreview.length > 0 && (
             <div className="overflow-hidden rounded-2xl border border-[#E8DFD3]">
               <div

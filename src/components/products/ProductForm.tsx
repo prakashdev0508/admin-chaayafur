@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Layers, Package, Tag, X } from "lucide-react";
+import { Layers, Package, Search, Tag, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { MultiSelect } from "@/components/ui/multi-select";
 import {
@@ -17,8 +16,10 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fetchAdminCategoriesTree } from "@/services/categories.service";
+import { ProductFaqEditor } from "@/components/products/ProductFaqEditor";
 import { ProductImageUploader } from "@/components/products/ProductImageUploader";
 import { ProductOptionGroupsEditor } from "@/components/products/ProductOptionGroupsEditor";
+import { RichTextEditor } from "@/components/shared/RichTextEditor";
 import { queryKeys } from "@/lib/query-keys";
 import { formatCurrency } from "@/lib/format";
 import { parseMoney } from "@/lib/customization-pricing";
@@ -28,6 +29,7 @@ import {
   validateProductCustomizationForm,
 } from "@/lib/product-customization";
 import { slugify } from "@/lib/product-utils";
+import { normalizeRichText, richTextPlainText } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 import type { ProductFormValues } from "@/types/product";
 
@@ -35,6 +37,8 @@ export const emptyProductFormValues: ProductFormValues = {
   name: "",
   slug: "",
   description: "",
+  metaTitle: "",
+  metaDescription: "",
   price: "",
   priceWithoutDiscount: "",
   hsnCode: "",
@@ -49,9 +53,17 @@ export const emptyProductFormValues: ProductFormValues = {
   isNewArrival: false,
   isRecommended: false,
   productFeatures: [],
+  faqs: [],
   customization: [],
   images: [],
 };
+
+const MAX_PRODUCT_DESCRIPTION_LENGTH = 2000;
+const MAX_META_TITLE_LENGTH = 120;
+const MAX_META_DESCRIPTION_LENGTH = 320;
+const MAX_PRODUCT_FAQS = 20;
+const MAX_FAQ_QUESTION_LENGTH = 300;
+const MAX_FAQ_ANSWER_LENGTH = 2000;
 
 const MERCH_TAGS = [
   { key: "isFeaturedProduct" as const, label: "Featured" },
@@ -83,7 +95,7 @@ export function ProductForm({
   const [slugTouched, setSlugTouched] = useState(mode === "edit");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isImageUploading, setIsImageUploading] = useState(false);
-  const [section, setSection] = useState<"details" | "customization">(
+  const [section, setSection] = useState<"details" | "customization" | "seo">(
     "details",
   );
 
@@ -230,6 +242,34 @@ export function ProductForm({
     if (values.images.length > 10) {
       return "Maximum 10 images allowed";
     }
+    const descriptionHtml = normalizeRichText(values.description);
+    if (descriptionHtml.length > MAX_PRODUCT_DESCRIPTION_LENGTH) {
+      return `Description must be ${MAX_PRODUCT_DESCRIPTION_LENGTH} characters or fewer`;
+    }
+    if (values.metaTitle.trim().length > MAX_META_TITLE_LENGTH) {
+      return `SEO title must be ${MAX_META_TITLE_LENGTH} characters or fewer`;
+    }
+    const metaDescriptionHtml = normalizeRichText(values.metaDescription);
+    if (metaDescriptionHtml.length > MAX_META_DESCRIPTION_LENGTH) {
+      return `SEO description must be ${MAX_META_DESCRIPTION_LENGTH} characters or fewer`;
+    }
+    if (values.faqs.length > MAX_PRODUCT_FAQS) {
+      return `Maximum ${MAX_PRODUCT_FAQS} FAQs allowed`;
+    }
+    for (const [index, faq] of values.faqs.entries()) {
+      const question = faq.question.trim();
+      const answer = faq.answer.trim();
+      if (!question && !answer) continue;
+      if (!question || !answer) {
+        return `FAQ ${index + 1} needs both a question and an answer`;
+      }
+      if (question.length > MAX_FAQ_QUESTION_LENGTH) {
+        return `FAQ ${index + 1} question must be ${MAX_FAQ_QUESTION_LENGTH} characters or fewer`;
+      }
+      if (answer.length > MAX_FAQ_ANSWER_LENGTH) {
+        return `FAQ ${index + 1} answer must be ${MAX_FAQ_ANSWER_LENGTH} characters or fewer`;
+      }
+    }
     const customizationError = validateProductCustomizationForm(
       values.customization,
     );
@@ -248,7 +288,10 @@ export function ProductForm({
       setValidationError(err);
       const customizationIssue =
         /customization|option “|options must|duplicate option/i.test(err);
-      setSection(customizationIssue ? "customization" : "details");
+      const seoIssue = /SEO|FAQ/i.test(err);
+      setSection(
+        customizationIssue ? "customization" : seoIssue ? "seo" : "details",
+      );
       return;
     }
     setValidationError(null);
@@ -266,11 +309,11 @@ export function ProductForm({
         <Tabs
           value={section}
           onValueChange={(value) =>
-            setSection(value as "details" | "customization")
+            setSection(value as "details" | "customization" | "seo")
           }
           className="gap-4"
         >
-          <TabsList className="grid h-11 w-full grid-cols-2 p-1">
+          <TabsList className="grid h-11 w-full grid-cols-3 p-1">
             <TabsTrigger value="details" className="gap-2">
               <Package />
               Details
@@ -283,6 +326,10 @@ export function ProductForm({
                   {optionGroupCount}
                 </span>
               ) : null}
+            </TabsTrigger>
+            <TabsTrigger value="seo" className="gap-2">
+              <Search />
+              SEO
             </TabsTrigger>
           </TabsList>
 
@@ -326,13 +373,21 @@ export function ProductForm({
                 </p>
               </div>
               <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="description">Description</Label>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {normalizeRichText(values.description).length}/
+                    {MAX_PRODUCT_DESCRIPTION_LENGTH}
+                  </span>
+                </div>
+                <RichTextEditor
                   id="description"
-                  rows={4}
                   value={values.description}
-                  onChange={(e) => updateField("description", e.target.value)}
-                  placeholder="Describe materials, craftsmanship, and key features..."
+                  onChange={(description) =>
+                    updateField("description", description)
+                  }
+                  placeholder="Describe materials, craftsmanship, and key features. Use H2 and H3 for sections."
+                  disabled={isSubmitting}
                 />
               </div>
               <div className="space-y-2 sm:col-span-2">
@@ -440,6 +495,72 @@ export function ProductForm({
           disabled={isSubmitting}
           onUploadingChange={setIsImageUploading}
         />
+          </TabsContent>
+
+          <TabsContent value="seo" className="mt-0">
+            <Card className="overflow-hidden shadow-xs">
+              <CardHeader className="border-b bg-muted/20 pb-4">
+                <CardTitle>SEO</CardTitle>
+                <CardDescription>
+                  Search title, description, and product FAQs for the storefront
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5 pt-5">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="metaTitle">SEO title</Label>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {values.metaTitle.trim().length}/{MAX_META_TITLE_LENGTH}
+                    </span>
+                  </div>
+                  <Input
+                    id="metaTitle"
+                    value={values.metaTitle}
+                    maxLength={MAX_META_TITLE_LENGTH}
+                    onChange={(e) => updateField("metaTitle", e.target.value)}
+                    placeholder="e.g. Oak Dining Table | Chaaya Furnitures"
+                    className="h-10"
+                    disabled={isSubmitting}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Leave empty to fall back to the product name.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="metaDescription">SEO description</Label>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {normalizeRichText(values.metaDescription).length}/
+                      {MAX_META_DESCRIPTION_LENGTH}
+                    </span>
+                  </div>
+                  <RichTextEditor
+                    id="metaDescription"
+                    value={values.metaDescription}
+                    onChange={(metaDescription) =>
+                      updateField("metaDescription", metaDescription)
+                    }
+                    placeholder="Short search description. Use H2 and H3 if you need section headings."
+                    disabled={isSubmitting}
+                    minHeightClassName="min-h-28"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Visible text: {richTextPlainText(values.metaDescription).length}{" "}
+                    characters. Leave empty to fall back to the product
+                    description.
+                  </p>
+                </div>
+
+                <Separator />
+
+                <ProductFaqEditor
+                  faqs={values.faqs}
+                  onChange={(faqs) => updateField("faqs", faqs)}
+                  disabled={isSubmitting}
+                />
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="customization" className="mt-0">
@@ -665,6 +786,14 @@ export function ProductForm({
             <SummaryRow
               label="Features"
               value={String(values.productFeatures.length)}
+            />
+            <SummaryRow
+              label="FAQs"
+              value={String(
+                values.faqs.filter(
+                  (faq) => faq.question.trim() && faq.answer.trim(),
+                ).length,
+              )}
             />
           </CardContent>
         </Card>

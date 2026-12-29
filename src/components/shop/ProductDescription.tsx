@@ -1,4 +1,6 @@
+import { HtmlContent } from "@/components/shared/HtmlContent";
 import { parseProductDescription } from "@/lib/product-description";
+import { hasHtmlTags } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 
 type ProductDescriptionProps = {
@@ -10,6 +12,18 @@ export function ProductDescription({
   description,
   className,
 }: ProductDescriptionProps) {
+  if (hasHtmlTags(description)) {
+    return (
+      <HtmlContent
+        html={description}
+        className={cn(
+          "max-w-prose text-[15px] leading-relaxed text-[#6B5C4F]",
+          className,
+        )}
+      />
+    );
+  }
+
   const { pairs, plainText } = parseProductDescription(description);
 
   if (pairs.length > 0) {

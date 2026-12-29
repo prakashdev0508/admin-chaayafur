@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { getAdminProduct } from "@/services/products.service";
 import { ProductDetailSkeleton } from "@/components/products/ProductPageSkeletons";
 import { ProductStorefrontQr } from "@/components/products/ProductStorefrontQr";
+import { HtmlContent } from "@/components/shared/HtmlContent";
 import { ProductCustomizationGroupPickers } from "@/components/shared/ProductCustomizationGroupPickers";
 import {
   maxCustomizationGroupPrices,
@@ -349,9 +350,10 @@ export function ProductDetailPage() {
           </div>
 
           {product.description && (
-            <p className="leading-7 text-muted-foreground">
-              {product.description}
-            </p>
+            <HtmlContent
+              html={product.description}
+              className="leading-7 text-muted-foreground"
+            />
           )}
 
           {product.productFeatures.length > 0 && (
@@ -363,6 +365,40 @@ export function ProductDetailPage() {
                 </li>
               ))}
             </ul>
+          )}
+
+          {(product.metaTitle || product.metaDescription) && (
+            <div className="space-y-3 rounded-xl border bg-muted/20 p-4">
+              <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                SEO
+              </p>
+              {product.metaTitle ? (
+                <div>
+                  <p className="text-xs text-muted-foreground">Title</p>
+                  <p className="text-sm font-medium">{product.metaTitle}</p>
+                </div>
+              ) : null}
+              {product.metaDescription ? (
+                <div>
+                  <p className="text-xs text-muted-foreground">Description</p>
+                  <HtmlContent html={product.metaDescription} />
+                </div>
+              ) : null}
+            </div>
+          )}
+
+          {(product.faqs ?? []).length > 0 && (
+            <div className="space-y-3">
+              <p className="text-sm font-medium">FAQs</p>
+              <div className="divide-y rounded-xl border">
+                {(product.faqs ?? []).map((faq, index) => (
+                  <div key={`${faq.question}-${index}`} className="space-y-1 p-4">
+                    <p className="text-sm font-medium">{faq.question}</p>
+                    <p className="text-sm text-muted-foreground">{faq.answer}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
 
           <ProductCustomizationGroupPickers
